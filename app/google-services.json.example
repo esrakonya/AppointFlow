@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "450852241018",
-    "project_id": "composebooking",
-    "storage_bucket": "composebooking.firebasestorage.app"
+    "project_number": "000000000000",
+    "project_id": "your-firebase-project-id",
+    "storage_bucket": "your-firebase-project-id.appspot.com"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:450852241018:android:5137b4cada640fe8b485c3",
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
         "android_client_info": {
           "package_name": "com.stellarforge.composebooking"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDL5Mtqfn5e5ohUjfM93X2XrzuV7dEWIhg"
+          "current_key": "your-firebase-api-key"
         }
       ],
       "services": {
