@@ -8,3 +8,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firebase config (each developer uses their own project; see app/google-services.json.example)
+app/google-services.json
