@@ -1,0 +1,13 @@
+{
+  "name": "appointflow-firestore-rules-tests",
+  "private": true,
+  "description": "Security rules tests for AppointFlow, run against the Firestore emulator",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.0"
+  }
+}

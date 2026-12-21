@@ -11,3 +11,7 @@ local.properties
 
 # Firebase config (each developer uses their own project; see app/google-services.json.example)
 app/google-services.json
+
+# Firebase emulator logs
+firebase-debug.log
+firestore-debug.log
