@@ -85,6 +85,7 @@ class CreateAppointmentUseCase @Inject constructor(
         )
 
         val newSlot = BookedSlot(
+            userId = userId,
             startTime = startTimestamp,
             endTime = endTimestamp
         )

@@ -15,6 +15,8 @@ import com.stellarforge.composebooking.domain.usecase.GetServiceDetailsUseCase
 import com.stellarforge.composebooking.utils.FirebaseConstants
 import com.stellarforge.composebooking.utils.MainDispatcherRule
 import com.stellarforge.composebooking.utils.Result
+import io.mockk.verify
+import com.stellarforge.composebooking.domain.SlotAlreadyBookedException
 import io.mockk.*
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.junit4.MockKRule
@@ -212,6 +214,33 @@ class BookingViewModelTest {
             assertThat(event).isInstanceOf(BookingViewEvent.ShowSnackbar::class.java)
             assertThat((event as BookingViewEvent.ShowSnackbar).messageId).isEqualTo(R.string.error_booking_failed)
         }
+    }
+
+    @Test
+    fun `confirmBooking - when slot was just taken - shows specific message and reloads slots`() = runTest {
+        // ARRANGE
+        coEvery { mockCreateAppointmentUseCase(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns Result.Error(SlotAlreadyBookedException())
+
+        createViewModel()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onSlotSelected(testSlots.first())
+        viewModel.onCustomerNameChanged(testName)
+        viewModel.onCustomerPhoneChanged(testPhone)
+
+        // ACT & ASSERT
+        viewModel.eventFlow.test {
+            viewModel.confirmBooking()
+            mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+            val event = awaitItem()
+            assertThat((event as BookingViewEvent.ShowSnackbar).messageId).isEqualTo(R.string.error_slot_just_taken)
+        }
+
+        // Slots are loaded once on init and once more after the conflict
+        verify(exactly = 2) { mockGetAvailableSlotsUseCase(any(), any(), any()) }
+        assertThat(viewModel.uiState.value.selectedSlot).isNull()
+        assertThat(viewModel.uiState.value.isBooking).isFalse()
     }
 
     @Test

@@ -6,6 +6,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.stellarforge.composebooking.data.model.Appointment
 import com.stellarforge.composebooking.data.model.BookedSlot
+import com.stellarforge.composebooking.domain.SlotAlreadyBookedException
+import com.stellarforge.composebooking.utils.BusinessConstants
 import com.stellarforge.composebooking.utils.FirebaseConstants
 import com.stellarforge.composebooking.utils.Result
 import kotlinx.coroutines.channels.awaitClose
@@ -16,6 +18,7 @@ import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.Date
 import javax.inject.Inject
 
 /**
@@ -23,8 +26,8 @@ import javax.inject.Inject
  *
  * Responsibilities:
  * - Handles raw CRUD operations for the 'appointments' collection.
- * - **Atomic Transactions:** Uses Firestore Batch Writes to ensure that an Appointment
- *   and its corresponding BookedSlot are created simultaneously. This prevents data inconsistency.
+ * - **Atomic Booking:** Uses a Firestore transaction to create an Appointment together with
+ *   its time-block documents, and rejects the booking if any block is already taken.
  * - **Real-time Data:** Provides a reactive stream of user bookings.
  *
  * @param firestore The Firestore instance injected via Hilt.
@@ -96,6 +99,15 @@ class AppointmentRemoteDataSourceImpl @Inject constructor(
         }
     }
 
+    /**
+     * Saves the appointment and one 'bookedSlots' document per time block in a single transaction.
+     *
+     * Block documents use deterministic IDs (see [SlotBlocks]). Inside the transaction every block
+     * is read first; if any of them already exists the transaction is aborted with
+     * [SlotAlreadyBookedException]. Because Firestore transactions retry when a document they read
+     * is changed concurrently, two customers racing for the same time cannot both succeed.
+     * The security rules reject overwriting an existing block as a second line of defense.
+     */
     override suspend fun createAppointmentAndSlot(
         appointment: Appointment,
         slot: BookedSlot
@@ -104,17 +116,45 @@ class AppointmentRemoteDataSourceImpl @Inject constructor(
             val appointmentRef = appointmentsCollection.document()
             val appointmentId = appointmentRef.id
 
-            val slotRef = slotsCollection.document()
+            val zoneId = ZoneId.systemDefault()
+            val start = slot.startTime.toDate().toInstant().atZone(zoneId).toLocalDateTime()
+            val blocks = SlotBlocks.blockStarts(start, appointment.durationMinutes)
+            val blockRefs = blocks.map { slotsCollection.document(SlotBlocks.documentId(appointment.ownerId, it)) }
 
-            firestore.runBatch { batch ->
-                batch.set(appointmentRef, appointment.copy(id = appointmentId))
-                batch.set(slotRef, slot.copy(appointmentId = appointmentId, ownerId = appointment.ownerId))
+            firestore.runTransaction { transaction ->
+                // All reads must happen before any write in a Firestore transaction.
+                if (blockRefs.any { transaction.get(it).exists() }) {
+                    throw SlotAlreadyBookedException()
+                }
+
+                transaction.set(appointmentRef, appointment.copy(id = appointmentId))
+                blocks.zip(blockRefs).forEach { (blockStart, ref) ->
+                    val blockEnd = blockStart.plusMinutes(BusinessConstants.SLOT_INTERVAL_MINUTES.toLong())
+                    transaction.set(
+                        ref,
+                        slot.copy(
+                            id = ref.id,
+                            appointmentId = appointmentId,
+                            ownerId = appointment.ownerId,
+                            startTime = Timestamp(Date.from(blockStart.atZone(zoneId).toInstant())),
+                            endTime = Timestamp(Date.from(blockEnd.atZone(zoneId).toInstant()))
+                        )
+                    )
+                }
+                null
             }.await()
 
             Result.Success(Unit)
         } catch (e: Exception) {
-            Timber.e(e, "Failed to create appointment and slot in a batch write.")
-            Result.Error(e, "Error creating appointment.")
+            val slotTaken = generateSequence<Throwable>(e) { it.cause }
+                .firstOrNull { it is SlotAlreadyBookedException }
+            if (slotTaken != null) {
+                Timber.w("Booking rejected: one of the requested time blocks is already taken.")
+                Result.Error(slotTaken as SlotAlreadyBookedException, "Selected time slot is no longer available.")
+            } else {
+                Timber.e(e, "Failed to create appointment and slot in a transaction.")
+                Result.Error(e, "Error creating appointment.")
+            }
         }
     }
 }

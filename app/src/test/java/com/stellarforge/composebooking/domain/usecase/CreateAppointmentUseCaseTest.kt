@@ -87,6 +87,9 @@ class CreateAppointmentUseCaseTest {
         // This proves the logic inside UseCase is correct
         assertThat(capturedEnd.hour).isEqualTo(14)
         assertThat(capturedEnd.minute).isEqualTo(45)
+
+        // 3. The slot must carry the customer ID so security rules allow them to cancel it
+        assertThat(capturedSlot.userId).isEqualTo("user1")
     }
 
     @Test

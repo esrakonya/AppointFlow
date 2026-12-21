@@ -11,6 +11,7 @@ import com.stellarforge.composebooking.domain.usecase.GetAvailableSlotsUseCase
 import com.stellarforge.composebooking.domain.usecase.GetCurrentUserUseCase
 import com.stellarforge.composebooking.domain.usecase.GetCustomerProfileUseCase
 import com.stellarforge.composebooking.domain.usecase.GetServiceDetailsUseCase
+import com.stellarforge.composebooking.domain.SlotAlreadyBookedException
 import com.stellarforge.composebooking.utils.FirebaseConstants
 import com.stellarforge.composebooking.utils.Result
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -255,9 +256,16 @@ class BookingViewModel @Inject constructor(
                     _eventFlow.emit(BookingViewEvent.NavigateToConfirmation)
                 }
                 is Result.Error -> {
-                    Timber.e(result.exception, "Booking failed")
                     _uiState.update { it.copy(isBooking = false) }
-                    _eventFlow.emit(BookingViewEvent.ShowSnackbar(R.string.error_booking_failed))
+                    if (result.exception is SlotAlreadyBookedException) {
+                        Timber.w("Booking failed: slot was taken by another customer")
+                        _eventFlow.emit(BookingViewEvent.ShowSnackbar(R.string.error_slot_just_taken))
+                        // Refresh so the taken time disappears from the list
+                        loadAvailableSlotsForDate(currentState.selectedDate)
+                    } else {
+                        Timber.e(result.exception, "Booking failed")
+                        _eventFlow.emit(BookingViewEvent.ShowSnackbar(R.string.error_booking_failed))
+                    }
                 }
                 is Result.Loading -> {}
             }
