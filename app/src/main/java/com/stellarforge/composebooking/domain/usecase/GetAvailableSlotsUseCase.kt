@@ -15,6 +15,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Core Business Logic for calculating available time slots.
@@ -61,12 +62,15 @@ class GetAvailableSlotsUseCase @Inject constructor(
                     emit(Result.Loading)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "UseCase: Error calculating available slots")
             val wrappedException = Exception("UseCase: Error calculating available slots for $date", e)
             emit(Result.Error(wrappedException))
         }
     }.catch { e ->
+        if (e is CancellationException) throw e
         Timber.e(e, "GetAvailableSlotsUseCase: Unhandled error in flow chain.")
         emit(Result.Error(Exception("UseCase: Unhandled error calculating available slots", e)))
     }.flowOn(Dispatchers.Default) // CPU-intensive work runs on Default Dispatcher

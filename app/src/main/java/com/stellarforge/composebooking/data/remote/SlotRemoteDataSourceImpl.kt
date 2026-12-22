@@ -12,6 +12,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Concrete implementation of [SlotRemoteDataSource].
@@ -32,6 +33,8 @@ class SlotRemoteDataSourceImpl @Inject constructor(
             val docRef = slotsCollection.document()
             docRef.set(slot.copy(id = docRef.id)).await()
             Result.Success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.Error(e, "Failed to reserve time slot.")
         }
@@ -64,6 +67,8 @@ class SlotRemoteDataSourceImpl @Inject constructor(
                 doc.toObject(BookedSlot::class.java)?.copy(id = doc.id)
             }
             Result.Success(slots)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.Error(e, "Failed to fetch booked slots.")
         }
@@ -85,6 +90,8 @@ class SlotRemoteDataSourceImpl @Inject constructor(
             batch.commit().await()
 
             Result.Success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.Error(e, "Failed to delete time slot.")
         }

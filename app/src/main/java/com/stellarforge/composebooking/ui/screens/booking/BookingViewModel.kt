@@ -21,6 +21,7 @@ import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 data class BookingUiState(
     val isLoadingService: Boolean = true,
@@ -111,6 +112,8 @@ class BookingViewModel @Inject constructor(
                             )
                         }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Failed to pre-fill user info")
                 }
