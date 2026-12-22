@@ -36,13 +36,4 @@ interface SlotRepository {
      * @return A list of [BookedSlot] objects representing busy times.
      */
     suspend fun getSlotsForDate(ownerId: String, date: LocalDate): Result<List<BookedSlot>>
-
-    /**
-     * Removes the occupied time slot associated with a specific appointment.
-     *
-     * This effectively "frees up" the time in the calendar when a booking is cancelled.
-     *
-     * @param appointmentId The unique ID of the appointment that is being cancelled.
-     */
-    suspend fun deleteSlotByAppointmentId(appointmentId: String): Result<Unit>
 }

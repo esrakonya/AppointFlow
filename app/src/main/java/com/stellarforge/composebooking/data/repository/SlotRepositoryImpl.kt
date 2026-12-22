@@ -46,12 +46,4 @@ class SlotRepositoryImpl @Inject constructor(
         }
     }
 
-    /**
-     * Frees up a time slot when an appointment is cancelled.
-     */
-    override suspend fun deleteSlotByAppointmentId(appointmentId: String): Result<Unit> {
-        return withContext(ioDispatcher) {
-            slotRemoteDataSource.deleteSlotByAppointmentId(appointmentId)
-        }
-    }
 }

@@ -156,9 +156,6 @@ The app and theme are the same; only the business profile and services differ.
   role is written by the client at sign up and decides which screens are shown.
   Access is enforced by the security rules through `ownerId` and `userId`, not by
   the role field.
-- **Cancelling is two steps, not one transaction.** The slot blocks are deleted
-  first, then the appointment. If the second step fails, the appointment can
-  remain without its blocks.
 - **Old booking data.** Bookings created before the slot block change use the old
   format and are not protected against overlaps.
 - **Storage security rules are not versioned** in this repo; only the Firestore

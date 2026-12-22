@@ -50,9 +50,9 @@ class AppointmentRepositoryImpl @Inject constructor(
     /**
      * Deletes a specific appointment.
      */
-    override suspend fun deleteAppointment(appointmentId: String): Result<Unit> {
+    override suspend fun cancelAppointmentAndSlots(appointmentId: String): Result<Unit> {
         return withContext(ioDispatcher) {
-            appointmentDataSource.deleteAppointment(appointmentId)
+            appointmentDataSource.cancelAppointmentAndSlots(appointmentId)
         }
     }
 

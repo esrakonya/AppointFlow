@@ -156,8 +156,6 @@ Uygulama ve tema aynıdır; yalnızca işletme profili ve hizmetler farklıdır.
   kayıt sırasında istemci tarafından yazılır ve hangi ekranların gösterileceğini
   belirler. Erişim, rol alanıyla değil, security rules içinde `ownerId` ve `userId`
   üzerinden denetlenir.
-- **İptal tek bir transaction değil, iki adımdır.** Önce slot blokları, sonra randevu
-  silinir. İkinci adım başarısız olursa randevu, blokları olmadan kalabilir.
 - **Eski rezervasyon verileri.** Slot blok değişikliğinden önce oluşturulan
   rezervasyonlar eski formattadır ve çakışmaya karşı korunmaz.
 - **Storage kuralları** bu repoda versiyonlanmıyor; yalnızca Firestore kuralları

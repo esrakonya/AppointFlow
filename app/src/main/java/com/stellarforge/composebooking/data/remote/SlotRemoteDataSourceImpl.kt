@@ -73,27 +73,4 @@ class SlotRemoteDataSourceImpl @Inject constructor(
             Result.Error(e, "Failed to fetch booked slots.")
         }
     }
-
-    override suspend fun deleteSlotByAppointmentId(appointmentId: String): Result<Unit> {
-        return try {
-            val querySnapshot = slotsCollection
-                .whereEqualTo("appointmentId", appointmentId)
-                .get()
-                .await()
-
-            // Optimization: Use Batch Write for atomic deletion
-            // Instead of deleting documents one by one in a loop, we batch them.
-            val batch = firestore.batch()
-            querySnapshot.documents.forEach { doc ->
-                batch.delete(doc.reference)
-            }
-            batch.commit().await()
-
-            Result.Success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.Error(e, "Failed to delete time slot.")
-        }
-    }
 }

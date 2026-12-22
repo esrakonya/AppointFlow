@@ -92,15 +92,30 @@ class AppointmentRemoteDataSourceImpl @Inject constructor(
         awaitClose { listenerRegistration.remove() }
     }
 
-    override suspend fun deleteAppointment(appointmentId: String): Result<Unit> {
+    /**
+     * Deletes the appointment and all of its 'bookedSlots' blocks in a single batch.
+     *
+     * The batch is atomic: if any delete is rejected (for example by the security rules),
+     * nothing is deleted, so an appointment never stays without its blocks or the other way round.
+     */
+    override suspend fun cancelAppointmentAndSlots(appointmentId: String): Result<Unit> {
         return try {
-            appointmentsCollection.document(appointmentId).delete().await()
+            val blocks = slotsCollection
+                .whereEqualTo("appointmentId", appointmentId)
+                .get()
+                .await()
+
+            val batch = firestore.batch()
+            blocks.documents.forEach { batch.delete(it.reference) }
+            batch.delete(appointmentsCollection.document(appointmentId))
+            batch.commit().await()
+
             Result.Success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Timber.e(e, "Error deleting appointment with ID: $appointmentId")
-            Result.Error(e, "Failed to delete appointment.")
+            Timber.e(e, "Error cancelling appointment with ID: $appointmentId")
+            Result.Error(e, "Failed to cancel appointment.")
         }
     }
 

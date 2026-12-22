@@ -28,10 +28,4 @@ interface SlotRemoteDataSource {
      * @param date The date to query.
      */
     suspend fun getSlotsForDate(ownerId: String, date: LocalDate): Result<List<BookedSlot>>
-
-    /**
-     * Removes occupied slots associated with a specific appointment ID.
-     * Called when an appointment is cancelled to free up the time.
-     */
-    suspend fun deleteSlotByAppointmentId(appointmentId: String): Result<Unit>
 }

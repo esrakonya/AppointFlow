@@ -34,12 +34,11 @@ interface AppointmentRepository {
     fun getMyBookingsStream(userId: String): Flow<Result<List<Appointment>>>
 
     /**
-     * Deletes an appointment record.
-     * Note: This is typically part of a larger cancellation flow that also frees up the slot.
+     * Cancels an appointment: deletes the appointment and frees its time slot blocks atomically.
      *
-     * @param appointmentId The unique ID of the appointment to remove.
+     * @param appointmentId The unique ID of the appointment to cancel.
      */
-    suspend fun deleteAppointment(appointmentId: String): Result<Unit>
+    suspend fun cancelAppointmentAndSlots(appointmentId: String): Result<Unit>
 
     /**
      * Performs an atomic transaction to create an Appointment and reserve a Time Slot simultaneously.

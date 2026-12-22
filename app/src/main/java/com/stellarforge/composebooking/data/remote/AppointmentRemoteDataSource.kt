@@ -14,7 +14,7 @@ interface AppointmentRemoteDataSource {
 
     fun getMyBookingsStream(userId: String): Flow<Result<List<Appointment>>>
 
-    suspend fun deleteAppointment(appointmentId: String): Result<Unit>
+    suspend fun cancelAppointmentAndSlots(appointmentId: String): Result<Unit>
 
     suspend fun createAppointmentAndSlot(appointment: Appointment, slot: BookedSlot): Result<Unit>
 }

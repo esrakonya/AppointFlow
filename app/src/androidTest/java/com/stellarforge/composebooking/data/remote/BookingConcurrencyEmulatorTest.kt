@@ -52,7 +52,6 @@ class BookingConcurrencyEmulatorTest {
     /** One signed-in customer with their own Firebase app instance, like a separate device. */
     private class Customer(val uid: String, val firestore: FirebaseFirestore) {
         val appointments = AppointmentRemoteDataSourceImpl(firestore)
-        val slots = SlotRemoteDataSourceImpl(firestore)
     }
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -159,10 +158,31 @@ class BookingConcurrencyEmulatorTest {
         assertTrue(alice.book(LocalTime.of(15, 0), 30) is Result.Success)
         val appointmentId = alice.myAppointmentIds().single()
 
-        assertTrue(alice.slots.deleteSlotByAppointmentId(appointmentId) is Result.Success)
-        assertTrue(alice.appointments.deleteAppointment(appointmentId) is Result.Success)
+        assertTrue(alice.appointments.cancelAppointmentAndSlots(appointmentId) is Result.Success)
 
         val result = bob.book(LocalTime.of(15, 0), 30)
         assertTrue("expected success after cancellation, got $result", result is Result.Success)
     }
+
+    @Test
+    fun cancelledBooking_removesTheAppointmentAndAllItsBlocks() = runBlocking {
+        val alice = newCustomer()
+
+        // 45 minutes -> three 15-minute blocks
+        assertTrue(alice.book(LocalTime.of(16, 0), 45) is Result.Success)
+        val appointmentId = alice.myAppointmentIds().single()
+        assertEquals(3, alice.blockCount(appointmentId))
+
+        assertTrue(alice.appointments.cancelAppointmentAndSlots(appointmentId) is Result.Success)
+
+        assertTrue(alice.myAppointmentIds().isEmpty())
+        assertEquals(0, alice.blockCount(appointmentId))
+    }
+
+    private suspend fun Customer.blockCount(appointmentId: String): Int =
+        firestore.collection(FirebaseConstants.BOOKED_SLOTS_COLLECTION)
+            .whereEqualTo("appointmentId", appointmentId)
+            .get()
+            .await()
+            .size()
 }
