@@ -1,64 +1,145 @@
-# AppointFlow: Advanced Appointment Management System
-### *Clean Architecture | Jetpack Compose | MVVM | Dagger Hilt | Firebase*
+# AppointFlow
 
----
+[![CI](https://github.com/esrakonya/AppointFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/esrakonya/AppointFlow/actions/workflows/ci.yml)
+![Kotlin](https://img.shields.io/badge/Kotlin-100%25-7F52FF)
+![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4)
 
-### Project Overview
-**AppointFlow** is a professional-grade Android application built as a generic, multi-industry appointment management solution. Leveraging **Clean Architecture** and **Jetpack Compose**, the app features a **Dynamic UI Engine** that adapts its theme and logic for businesses such as **Dental Clinics**, **Legal Firms**, and **Barber Shops** in real-time.
+English | [Türkçe](README.tr.md)
 
-### Technical Highlights
-- **Clean Architecture:** Strict separation of concerns across **Data**, **Domain**, and **UI** layers for maximum scalability and testability.
-- **Jetpack Compose:** A fully declarative, modern UI with **Dynamic Theming** support.
-- **Dependency Injection:** Optimized resource management using **Dagger Hilt**.
-- **Real-Time Core:** Seamless data synchronization powered by **Firebase**.
-- **Modern Tech:** Kotlin Coroutines, Flow, and professional State Management.
+An appointment booking app for service businesses, built with Kotlin, Jetpack Compose,
+Clean Architecture and Firebase. Customers book services in free time slots; the
+business owner manages services, the business profile and the daily schedule.
 
-### Tech Stack
-- **Languages:** Kotlin & Java
-- **UI Framework:** Jetpack Compose (Modern Android UI)
-- **Architecture:** MVVM (Model-View-ViewModel) + Clean Architecture
-- **Dependency Injection:** Dagger Hilt
-- **Backend / BaaS:** Firebase (Authentication, Realtime Database, Firestore)
-- **Asynchronous Flow:** Kotlin Coroutines & Flow
-
----
-
-### Proje Özeti
-**AppointFlow**, genel amaçlı bir randevu yönetim çözümü olarak tasarlanmış, **Clean Architecture** ve **Jetpack Compose** mimarisi üzerine kurulu profesyonel bir Android uygulamasıdır. "Tek Çekirdek, Sonsuz Sektör" felsefesiyle geliştirilen uygulama; Diş Kliniklerinden Hukuk Bürolarına kadar her işletmeye otomatik uyum sağlayan **Dinamik bir UI Motoruna** sahiptir.
-
-### Teknik Öne Çıkanlar
-- **Clean Architecture:** Maksimum ölçeklenebilirlik için **Data**, **Domain** ve **UI** katmanlarının profesyonelce ayrıştırılması.
-- **Jetpack Compose:** Tamamen deklaratif arayüz ve sektör bazlı **Dinamik Temalandırma** desteği.
-- **Dependency Injection:** **Dagger Hilt** ile optimize edilmiş bağımlılık yönetimi.
-- **Real-Time Sync:** **Firebase** ile kesintisiz ve anlık veri senkronizasyonu.
-- **Modern Teknoloji:** Kotlin Coroutines, Flow ve profesyonel Durum Yönetimi (State Management).
-
----
-
-## Project Demo (AppointFlow in Action)
+Each build is tied to one business (`TARGET_BUSINESS_OWNER_ID`), so the same codebase
+can be shipped as a separate app for a barber shop, a dental clinic or a law firm,
+with each business configuring its own profile and services.
 
 <p align="center">
-  <img src="screenshots/appointflow_demo.gif" width="450" alt="AppointFlow Demo">
+  <img src="screenshots/appointflow_demo.gif" width="400" alt="AppointFlow demo">
 </p>
 
----
+## Features
 
-## Visual Showcase / Uygulama Görselleri
+**Customer**
+- Sign up / sign in with email and password
+- Browse the business's services
+- Pick a date and a free time slot (working hours 09:00–18:00, 15-minute grid)
+- See and cancel upcoming bookings
+- Edit their own profile
 
-### Industry Adaptability (Sektörel Uyumluluk)
-| Personal Care (Barber) | Healthcare (Dental) | Professional (Legal) |
+**Business owner**
+- Separate owner sign up / sign in
+- Add, edit, delete and activate/deactivate services (name, description, duration, price)
+- Edit the business profile and upload a logo (Firebase Storage)
+- Daily schedule of appointments
+
+## How double booking is prevented
+
+Checking availability and then writing the booking in two separate steps leaves a
+race: two customers can see the same slot as free and both book it. AppointFlow
+closes this gap in three layers:
+
+1. **Fixed time blocks with deterministic IDs.** A booking is split into
+   15-minute blocks. Each block is a document in `bookedSlots` with the ID
+   `{ownerId}_{yyyyMMdd}_{HHmm}`. Two overlapping bookings always need at
+   least one document with the same ID.
+
+   ```text
+   10:00 booking, 45 min  ->  ..._20261223_1000, ..._1015, ..._1030
+   10:30 booking, 30 min  ->  ..._20261223_1030, ..._1045   <- collides on 1030
+   ```
+
+2. **One transaction.** The appointment and all of its blocks are written in a single
+   Firestore transaction. The transaction first reads every block; if any already
+   exists it aborts with `SlotAlreadyBookedException`, and nothing is written.
+
+3. **Security rules.** `bookedSlots` documents can only be created, never updated,
+   and the ID must match the block format. Even a modified client cannot overwrite
+   someone else's block.
+
+If a slot is taken between selecting it and confirming, the customer sees
+"This time was just booked by someone else" and the slot list reloads.
+
+## Security rules
+
+The Firestore rules are versioned in [`firestore.rules`](firestore.rules).
+
+| Collection | Read | Write |
+|---|---|---|
+| `users` | Only the user | Only the user |
+| `businesses` | Signed-in users | Only the owner |
+| `services` | Signed-in users | Only the owner |
+| `appointments` | The customer or the business owner | Create for yourself, cancel your own, no updates |
+| `bookedSlots` | Signed-in users | Create for yourself with a valid ID, delete by the customer or owner, no updates |
+
+## Testing
+
+| Layer | What it covers | Count | Runs in CI |
+|---|---|---|---|
+| Unit tests (JUnit, MockK, Turbine, Truth, coroutines-test) | Use cases, ViewModels, slot block logic | 143 | Yes |
+| Security rules tests (`@firebase/rules-unit-testing`) | Who can read and write each collection | 8 | Yes |
+| Integration tests (instrumented, Firebase emulators) | Concurrent bookings, overlaps, back-to-back bookings, cancel | 4 | No, run locally |
+
+```bash
+# Unit tests
+./gradlew testDebugUnitTest
+
+# Security rules tests (needs the Firebase CLI and Java 21+)
+firebase emulators:exec --only firestore --project demo-appointflow "npm --prefix firestore-tests test"
+
+# Integration tests (needs a running Android emulator)
+firebase emulators:exec --only auth,firestore --project demo-appointflow "./gradlew connectedDebugAndroidTest"
+```
+
+## Tech stack
+
+- **Language:** Kotlin
+- **UI:** Jetpack Compose, Material 3, Navigation Compose
+- **Architecture:** Clean Architecture (data / domain / ui), MVVM, use cases
+- **DI:** Hilt
+- **Async:** Coroutines, Flow
+- **Backend:** Firebase Authentication, Cloud Firestore, Firebase Storage
+- **Testing:** JUnit, MockK, Turbine, Truth, Firebase Emulator Suite
+- **CI:** GitHub Actions
+
+## Project structure
+
+```text
+com.stellarforge.composebooking/
+├── data/     # Firestore data sources, repository implementations, models
+├── di/       # Hilt modules
+├── domain/   # Use cases, repository interfaces, domain exceptions
+├── ui/       # Compose screens, ViewModels, navigation, theme
+└── utils/    # Constants, validation, helpers
+```
+
+## Getting started
+
+1. Create a Firebase project and add an Android app with the package name
+   `com.stellarforge.composebooking`.
+2. Download `google-services.json` into `app/`. The repo only contains
+   `app/google-services.json.example`.
+3. Enable Email/Password authentication, Firestore and Storage.
+4. Deploy the rules: `firebase deploy --only firestore:rules --project <your-project-id>`
+5. Set `TARGET_BUSINESS_OWNER_ID` in `utils/FirebaseConstants.kt` to the UID of
+   the owner account.
+
+## Screenshots
+
+### Same app, different businesses
+The app and theme are the same; only the business profile and services differ.
+
+| Barber | Dental clinic | Law firm |
 | :---: | :---: | :---: |
 | <img src="screenshots/04_Light_Customer_Service_List.png" width="230"> | <img src="screenshots/24_Dentist.png" width="230"> | <img src="screenshots/25_Lawyer.png" width="230"> |
 
-### Dark Mode Experience (Karanlık Mod Deneyimi)
-| Customer Login | Service Selection | Booking Slot |
+### Dark mode
+| Sign in | Services | Booking |
 | :---: | :---: | :---: |
 | <img src="screenshots/15_Dark_Customer_SignIn.png" width="230"> | <img src="screenshots/16_Dark_Customer_Service_List.png" width="230"> | <img src="screenshots/17_Dark_Booking_Screen.png" width="230"> |
 
 <details>
-<summary> <b>Click to view all 27 Screenshots / Tüm Ekran Görüntülerini Gör</b></summary>
-
-### Full Experience Flow
+<summary><b>More screenshots</b></summary>
 <p align="center">
   <img src="screenshots/01_Light_SplashScreen.png" width="180">
   <img src="screenshots/02_Light_Customer_SignUp_Screen.png" width="180">
@@ -69,18 +150,18 @@
 </p>
 </details>
 
----
+## Known limitations
 
-## Project Structure / Proje Yapısı (Clean Architecture)
-
-```text
-com.stellarforge.composebooking/
-├── data/           # Remote & Repository Implementations (Firebase & Repositories)
-├── di/             # Dependency Injection Modules (Dagger Hilt)
-├── domain/         # Business Logic (Entities, Repository Interfaces & Use Cases)
-├── ui/             # Presentation Layer (Compose Screens, Navigation, Theme)
-│   ├── components/ # Reusable UI Components
-│   ├── navigation/ # App Routing Logic
-│   ├── screens/    # Full UI Screens (Booking, Login, Schedule, etc.)
-│   └── theme/      # Dynamic Theming & Styling
-└── utils/          # Helpers (Constants, Firebase, Validation, AuthManager)
+- **Roles are a UI concern, not a security boundary.** The `customer` / `owner`
+  role is written by the client at sign up and decides which screens are shown.
+  Access is enforced by the security rules through `ownerId` and `userId`, not by
+  the role field.
+- **Cancelling is two steps, not one transaction.** The slot blocks are deleted
+  first, then the appointment. If the second step fails, the appointment can
+  remain without its blocks.
+- **Old booking data.** Bookings created before the slot block change use the old
+  format and are not protected against overlaps.
+- **Storage security rules are not versioned** in this repo; only the Firestore
+  rules are.
+- **Integration tests are not in CI** because they need an Android emulator.
+- **Fixed working hours.** 09:00–18:00 is a constant, not configurable per business.
