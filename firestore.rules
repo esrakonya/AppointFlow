@@ -1,0 +1,57 @@
+rules_version = '2';
+
+// Security rules for AppointFlow.
+// Client-side `where` filters are not a security boundary: every rule below
+// checks ownership on the document itself.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // User profiles: only the user can read or change their own profile.
+    match /users/{userId} {
+      allow read, create, update: if isSelf(userId);
+    }
+
+    // Business profile is shown to customers, only the owner can change it.
+    match /businesses/{ownerUserId} {
+      allow read: if isAuthenticated();
+      allow write: if isSelf(ownerUserId);
+    }
+
+    // Services are listed to customers, only the owner can manage them.
+    match /services/{serviceId} {
+      allow read: if isAuthenticated();
+      allow create: if isSelf(request.resource.data.ownerId);
+      allow update, delete: if isSelf(resource.data.ownerId);
+    }
+
+    // Appointments contain customer name, phone and e-mail:
+    // only the customer who booked and the business owner may read them.
+    match /appointments/{appointmentId} {
+      allow read: if isSelf(resource.data.userId) || isSelf(resource.data.ownerId);
+      allow create: if isSelf(request.resource.data.userId);
+      allow delete: if isSelf(resource.data.userId);
+      allow update: if false;
+    }
+
+    // One document per booked time block, ID = "<ownerId>_<yyyyMMdd>_<HHmm>".
+    // Blocks carry no personal data, so any signed-in user may read them to
+    // compute availability. Updates are never allowed, so writing a block that
+    // already exists (an overlapping booking) is rejected.
+    match /bookedSlots/{slotId} {
+      allow read: if isAuthenticated();
+      allow create: if isSelf(request.resource.data.userId)
+                    && slotId.matches(request.resource.data.ownerId + '_[0-9]{8}_[0-9]{4}');
+      allow delete: if isSelf(resource.data.get('userId', ''))
+                    || isSelf(resource.data.ownerId);
+      allow update: if false;
+    }
+  }
+}

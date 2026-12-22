@@ -143,6 +143,7 @@
     <string name="error_phone_invalid">Please enter a valid phone number.</string>
     <string name="error_slot_missing">Please select a time slot.</string>
     <string name="error_booking_failed">Booking failed. Please try again.</string>
+    <string name="error_slot_just_taken">This time was just booked by someone else. Please choose another time.</string>
     <string name="error_booking_generic_problem">Something went wrong. Please check your details.</string>
 
     <!-- Booking Confirmation -->
