@@ -23,7 +23,8 @@ yayınlanabilir; her işletme kendi profilini ve hizmetlerini tanımlar.
 **Müşteri**
 - E-posta ve şifre ile kayıt olma / giriş yapma
 - İşletmenin hizmetlerini görüntüleme
-- Tarih ve boş bir saat seçme (çalışma saatleri 09:00–18:00, 15 dakikalık aralıklar)
+- Tarih ve boş bir saat seçme (çalışma saatleri 09:00–18:00, 15 dakikalık aralıklar,
+  en az 30 dakika önceden)
 - Yaklaşan randevuları görme ve iptal etme
 - Kendi profilini düzenleme
 
@@ -60,6 +61,11 @@ AppointFlow bu açığı üç katmanda kapatır:
 Saat, seçildiği an ile onaylandığı an arasında başkası tarafından alınırsa müşteri
 "This time was just booked by someone else" mesajını görür ve saat listesi yenilenir.
 
+**Offline.** Dolu saatler her zaman sunucudan okunur (`Source.SERVER`): cache'teki
+bir sonuç eski ya da boş olabilir ve dolu saatleri boş gösterir. Bağlantı yoksa
+müşteri bunun yerine bir bağlantı mesajı görür. Rezervasyon offline onaylanırsa
+seçilen saat korunur, böylece tekrar denenebilir.
+
 ## Security rules
 
 Firestore kuralları [`firestore.rules`](firestore.rules) dosyasında versiyonlanır.
@@ -76,7 +82,7 @@ Firestore kuralları [`firestore.rules`](firestore.rules) dosyasında versiyonla
 
 | Katman | Kapsam | Sayı | CI'da çalışıyor mu |
 |---|---|---|---|
-| Unit testler (JUnit, MockK, Turbine, Truth, coroutines-test) | Use case'ler, ViewModel'ler, slot blok mantığı | 151 | Evet |
+| Unit testler (JUnit, MockK, Turbine, Truth, coroutines-test) | Use case'ler, ViewModel'ler, slot blok mantığı | 150 | Evet |
 | Security rules testleri (`@firebase/rules-unit-testing`) | Her koleksiyonu kimin okuyup yazabildiği | 8 | Evet |
 | Entegrasyon testleri (instrumented, Firebase emülatörleri) | Eşzamanlı rezervasyonlar, çakışmalar, art arda rezervasyonlar, iptal, kayıt geri alma, eksik profil onarımı | 8 | Hayır, yerelde çalıştırılıyor |
 
