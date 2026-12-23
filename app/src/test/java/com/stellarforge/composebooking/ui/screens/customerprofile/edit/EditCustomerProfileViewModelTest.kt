@@ -12,6 +12,7 @@ import com.stellarforge.composebooking.utils.Result
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -137,5 +138,30 @@ class EditCustomerProfileViewModelTest {
 
         // Should show the "Generic Problem" error for validation issues (as defined in ViewModel)
         assertThat(state.errorResId).isEqualTo(R.string.error_booking_generic_problem)
+    }
+
+    @Test
+    fun `pre-fill - later profile updates do not overwrite what the user typed`() = runTest {
+        // A live profile stream, like the Firestore snapshot listener
+        val profileStream = MutableSharedFlow<Result<CustomerProfile>>(replay = 1)
+        profileStream.emit(Result.Success(CustomerProfile(name = "Old Name", phone = "Old Phone")))
+        coEvery { getCustomerProfileUseCase("test_uid") } returns profileStream
+        val viewModel = EditCustomerProfileViewModel(
+            getCurrentUserUseCase,
+            getCustomerProfileUseCase,
+            updateCustomerProfileUseCase
+        )
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.name).isEqualTo("Old Name")
+
+        viewModel.onNameChange("Typed Name")
+        // The stream emits again, e.g. the server copy after the cached one
+        profileStream.emit(Result.Success(CustomerProfile(name = "Server Name", phone = "Server Phone")))
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.name).isEqualTo("Typed Name")
+        assertThat(viewModel.uiState.value.phone).isEqualTo("Old Phone")
+        // The form stopped listening after the first load
+        assertThat(profileStream.subscriptionCount.value).isEqualTo(0)
     }
 }
