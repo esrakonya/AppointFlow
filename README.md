@@ -76,9 +76,9 @@ The Firestore rules are versioned in [`firestore.rules`](firestore.rules).
 
 | Layer | What it covers | Count | Runs in CI |
 |---|---|---|---|
-| Unit tests (JUnit, MockK, Turbine, Truth, coroutines-test) | Use cases, ViewModels, slot block logic | 143 | Yes |
+| Unit tests (JUnit, MockK, Turbine, Truth, coroutines-test) | Use cases, ViewModels, slot block logic | 146 | Yes |
 | Security rules tests (`@firebase/rules-unit-testing`) | Who can read and write each collection | 8 | Yes |
-| Integration tests (instrumented, Firebase emulators) | Concurrent bookings, overlaps, back-to-back bookings, cancel | 4 | No, run locally |
+| Integration tests (instrumented, Firebase emulators) | Concurrent bookings, overlaps, back-to-back bookings, cancel, sign-up rollback, missing profile repair | 8 | No, run locally |
 
 ```bash
 # Unit tests

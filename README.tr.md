@@ -76,9 +76,9 @@ Firestore kuralları [`firestore.rules`](firestore.rules) dosyasında versiyonla
 
 | Katman | Kapsam | Sayı | CI'da çalışıyor mu |
 |---|---|---|---|
-| Unit testler (JUnit, MockK, Turbine, Truth, coroutines-test) | Use case'ler, ViewModel'ler, slot blok mantığı | 143 | Evet |
+| Unit testler (JUnit, MockK, Turbine, Truth, coroutines-test) | Use case'ler, ViewModel'ler, slot blok mantığı | 146 | Evet |
 | Security rules testleri (`@firebase/rules-unit-testing`) | Her koleksiyonu kimin okuyup yazabildiği | 8 | Evet |
-| Entegrasyon testleri (instrumented, Firebase emülatörleri) | Eşzamanlı rezervasyonlar, çakışmalar, art arda rezervasyonlar, iptal | 4 | Hayır, yerelde çalıştırılıyor |
+| Entegrasyon testleri (instrumented, Firebase emülatörleri) | Eşzamanlı rezervasyonlar, çakışmalar, art arda rezervasyonlar, iptal, kayıt geri alma, eksik profil onarımı | 8 | Hayır, yerelde çalıştırılıyor |
 
 ```bash
 # Unit testler
