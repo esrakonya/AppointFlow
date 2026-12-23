@@ -11,6 +11,7 @@ import com.stellarforge.composebooking.domain.usecase.GetAvailableSlotsUseCase
 import com.stellarforge.composebooking.domain.usecase.GetCurrentUserUseCase
 import com.stellarforge.composebooking.domain.usecase.GetCustomerProfileUseCase
 import com.stellarforge.composebooking.domain.usecase.GetServiceDetailsUseCase
+import com.stellarforge.composebooking.domain.NetworkUnavailableException
 import com.stellarforge.composebooking.domain.SlotAlreadyBookedException
 import com.stellarforge.composebooking.utils.FirebaseConstants
 import com.stellarforge.composebooking.utils.Result
@@ -170,7 +171,12 @@ class BookingViewModel @Inject constructor(
                             )
                             is Result.Error -> {
                                 Timber.e(result.exception, "Error loading slots")
-                                it.copy(isLoadingService = false, isLoadingSlots = false, error = R.string.error_loading_slots)
+                                val error = if (result.exception is NetworkUnavailableException) {
+                                    R.string.error_network_connection_firestore
+                                } else {
+                                    R.string.error_loading_slots
+                                }
+                                it.copy(isLoadingService = false, isLoadingSlots = false, error = error)
                             }
                             is Result.Loading -> it.copy(isLoadingSlots = true)
                         }
@@ -265,6 +271,10 @@ class BookingViewModel @Inject constructor(
                         _eventFlow.emit(BookingViewEvent.ShowSnackbar(R.string.error_slot_just_taken))
                         // Refresh so the taken time disappears from the list
                         loadAvailableSlotsForDate(currentState.selectedDate)
+                    } else if (result.exception is NetworkUnavailableException) {
+                        // Keep the selection so the customer can retry once back online
+                        Timber.w(result.exception, "Booking failed: no connection")
+                        _eventFlow.emit(BookingViewEvent.ShowSnackbar(R.string.error_network_connection_firestore))
                     } else {
                         Timber.e(result.exception, "Booking failed")
                         _eventFlow.emit(BookingViewEvent.ShowSnackbar(R.string.error_booking_failed))

@@ -16,6 +16,7 @@ import com.stellarforge.composebooking.utils.FirebaseConstants
 import com.stellarforge.composebooking.utils.MainDispatcherRule
 import com.stellarforge.composebooking.utils.Result
 import io.mockk.verify
+import com.stellarforge.composebooking.domain.NetworkUnavailableException
 import com.stellarforge.composebooking.domain.SlotAlreadyBookedException
 import io.mockk.*
 import io.mockk.impl.annotations.RelaxedMockK
@@ -241,6 +242,62 @@ class BookingViewModelTest {
         verify(exactly = 2) { mockGetAvailableSlotsUseCase(any(), any(), any()) }
         assertThat(viewModel.uiState.value.selectedSlot).isNull()
         assertThat(viewModel.uiState.value.isBooking).isFalse()
+    }
+
+    @Test
+    fun `confirmBooking - when offline - shows connection message and keeps the selection`() = runTest {
+        // ARRANGE
+        val offline = NetworkUnavailableException()
+        coEvery { mockCreateAppointmentUseCase(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns Result.Error(offline)
+
+        createViewModel()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onSlotSelected(testSlots.first())
+        viewModel.onCustomerNameChanged(testName)
+        viewModel.onCustomerPhoneChanged(testPhone)
+
+        // ACT & ASSERT
+        viewModel.eventFlow.test {
+            viewModel.confirmBooking()
+            mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+            val event = awaitItem()
+            assertThat((event as BookingViewEvent.ShowSnackbar).messageId).isEqualTo(R.string.error_network_connection_firestore)
+        }
+
+        // The customer can retry the same slot once the connection is back
+        verify(exactly = 1) { mockGetAvailableSlotsUseCase(any(), any(), any()) }
+        assertThat(viewModel.uiState.value.selectedSlot).isEqualTo(testSlots.first())
+        assertThat(viewModel.uiState.value.isBooking).isFalse()
+    }
+
+    @Test
+    fun `init - when slots cannot be loaded because offline - shows connection message`() = runTest {
+        // ARRANGE
+        val offline = NetworkUnavailableException()
+        every { mockGetAvailableSlotsUseCase(any(), any(), any()) } returns flowOf(Result.Error(offline))
+
+        // ACT
+        createViewModel()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        // ASSERT
+        assertThat(viewModel.uiState.value.error).isEqualTo(R.string.error_network_connection_firestore)
+        assertThat(viewModel.uiState.value.isLoadingSlots).isFalse()
+    }
+
+    @Test
+    fun `init - when slots fail for another reason - shows the slot loading error`() = runTest {
+        // ARRANGE
+        every { mockGetAvailableSlotsUseCase(any(), any(), any()) } returns flowOf(Result.Error(Exception("boom")))
+
+        // ACT
+        createViewModel()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        // ASSERT
+        assertThat(viewModel.uiState.value.error).isEqualTo(R.string.error_loading_slots)
     }
 
     @Test
