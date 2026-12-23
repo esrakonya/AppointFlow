@@ -73,7 +73,7 @@ class LoginViewModelTest {
         // GIVEN
         viewModel.onEmailChange(testEmail)
         viewModel.onPasswordChange(testPassword)
-        coEvery { mockSignInUseCase(testEmail, testPassword) } returns Result.Success(successCustomerUser)
+        coEvery { mockSignInUseCase(testEmail, testPassword, "customer") } returns Result.Success(successCustomerUser)
 
         // WHEN & THEN
         viewModel.eventFlow.test(timeout = 3.seconds) {
@@ -88,7 +88,7 @@ class LoginViewModelTest {
         val state = viewModel.uiState.value
         assertFalse(state.isLoading)
         assertNull(state.generalErrorRes)
-        coVerify(exactly = 1) { mockSignInUseCase(testEmail, testPassword) }
+        coVerify(exactly = 1) { mockSignInUseCase(testEmail, testPassword, "customer") }
     }
 
 
@@ -99,7 +99,7 @@ class LoginViewModelTest {
         viewModel.onPasswordChange(testPassword)
 
         // Simulate an Owner trying to log in
-        coEvery { mockSignInUseCase(testEmail, testPassword) } returns Result.Success(successOwnerUser)
+        coEvery { mockSignInUseCase(testEmail, testPassword, "customer") } returns Result.Success(successOwnerUser)
 
         // WHEN & THEN
         viewModel.eventFlow.test {
@@ -132,7 +132,7 @@ class LoginViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(R.string.error_email_invalid, state.emailErrorRes)
 
-        coVerify(exactly = 0) { mockSignInUseCase(any(), any()) }
+        coVerify(exactly = 0) { mockSignInUseCase(any(), any(), any()) }
     }
 
     @Test
@@ -148,7 +148,7 @@ class LoginViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(R.string.error_password_empty, state.passwordErrorRes)
 
-        coVerify(exactly = 0) { mockSignInUseCase(any(), any()) }
+        coVerify(exactly = 0) { mockSignInUseCase(any(), any(), any()) }
     }
 
     @Test
@@ -169,7 +169,7 @@ class LoginViewModelTest {
 
     @Test
     fun `onLoginClick with failed signIn (InvalidCredentials) sets correct generalErrorRes`() = runTest {
-        coEvery { mockSignInUseCase(testEmail, testPassword) } returns Result.Error(mockInvalidCredentialsException)
+        coEvery { mockSignInUseCase(testEmail, testPassword, "customer") } returns Result.Error(mockInvalidCredentialsException)
 
         viewModel.onEmailChange(testEmail)
         viewModel.onPasswordChange(testPassword)
@@ -183,7 +183,7 @@ class LoginViewModelTest {
 
     @Test
     fun `onLoginClick with failed signIn (NetworkError) sets correct generalErrorRes`() = runTest {
-        coEvery { mockSignInUseCase(testEmail, testPassword) } returns Result.Error(mockNetworkException)
+        coEvery { mockSignInUseCase(testEmail, testPassword, "customer") } returns Result.Error(mockNetworkException)
 
         viewModel.onEmailChange(testEmail)
         viewModel.onPasswordChange(testPassword)
@@ -197,7 +197,7 @@ class LoginViewModelTest {
 
     @Test
     fun `onLoginClick with failed signIn (OtherError) sets general login_failed error`() = runTest {
-        coEvery { mockSignInUseCase(testEmail, testPassword) } returns Result.Error(mockOtherException)
+        coEvery { mockSignInUseCase(testEmail, testPassword, "customer") } returns Result.Error(mockOtherException)
 
         viewModel.onEmailChange(testEmail)
         viewModel.onPasswordChange(testPassword)
@@ -214,7 +214,7 @@ class LoginViewModelTest {
         viewModel.onEmailChange(testEmail)
         viewModel.onPasswordChange(testPassword)
 
-        coEvery { mockSignInUseCase(testEmail, testPassword) } coAnswers {
+        coEvery { mockSignInUseCase(testEmail, testPassword, "customer") } coAnswers {
             delay(1000)
             Result.Success(successCustomerUser)
         }
@@ -230,6 +230,6 @@ class LoginViewModelTest {
         advanceUntilIdle()
 
         // Verify only one call was made
-        coVerify(exactly = 1) { mockSignInUseCase(testEmail, testPassword) }
+        coVerify(exactly = 1) { mockSignInUseCase(testEmail, testPassword, "customer") }
     }
 }

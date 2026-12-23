@@ -106,7 +106,7 @@ class OwnerLoginViewModel @Inject constructor(
         viewModelScope.launch {
             Timber.d("Attempting owner sign in for: $email")
 
-            when (val result = signInUseCase(email, password)) {
+            when (val result = signInUseCase(email, password, roleIfMissing = "owner")) {
                 is Result.Success -> {
                     val user = result.data
 

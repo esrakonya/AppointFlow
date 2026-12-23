@@ -25,9 +25,10 @@ interface AuthRepository {
      *
      * @param email The user's registered email address.
      * @param password The user's password.
+     * @param roleIfMissing Role to repair the profile with if it is missing (the role of the login screen).
      * @return A [Result] containing the authenticated [AuthUser] data upon success.
      */
-    suspend fun signInWithEmailPassword(email: String, password: String): Result<AuthUser>
+    suspend fun signInWithEmailPassword(email: String, password: String, roleIfMissing: String): Result<AuthUser>
 
     /**
      * Registers a new user account with a specific role.

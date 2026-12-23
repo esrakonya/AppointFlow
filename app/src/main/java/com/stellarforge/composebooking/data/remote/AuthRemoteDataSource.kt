@@ -13,7 +13,7 @@ import com.stellarforge.composebooking.utils.Result
 interface AuthRemoteDataSource {
     suspend fun getCurrentUser(): Result<AuthUser?>
 
-    suspend fun signInWithEmailPassword(email: String, password: String): Result<AuthUser>
+    suspend fun signInWithEmailPassword(email: String, password: String, roleIfMissing: String): Result<AuthUser>
 
     suspend fun signUpWithEmailPassword(email: String, password: String, role: String): Result<AuthUser>
 
