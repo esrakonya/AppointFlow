@@ -12,6 +12,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -58,27 +59,21 @@ class EditCustomerProfileViewModel @Inject constructor(
 
                 // 2. Fetch existing profile from Firestore
                 try {
-                    // We take the FIRST item from the flow to populate the form initially.
-                    val profileFlow = getCustomerProfileUseCase(uid)
+                    // Take only the first result and stop listening, so later updates
+                    // of the profile do not overwrite what the user is typing.
+                    val result = getCustomerProfileUseCase(uid).first { it !is Result.Loading }
 
-                    profileFlow.collect { result ->
-                        if (result is Result.Success) {
-                            val profile = result.data
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    // Pre-fill Name (Keep empty if null)
-                                    name = profile.name ?: "",
-                                    // Pre-fill Phone (Keep empty if null)
-                                    phone = profile.phone ?: ""
-                                )
-                            }
-                            // Stop collecting after first load. We don't want real-time updates
-                            // to override what the user is currently typing.
-                            return@collect
-                        } else if (result is Result.Error) {
-                            _uiState.update { it.copy(isLoading = false) }
+                    if (result is Result.Success) {
+                        val profile = result.data
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                name = profile.name ?: "",
+                                phone = profile.phone ?: ""
+                            )
                         }
+                    } else {
+                        _uiState.update { it.copy(isLoading = false) }
                     }
                 } catch (e: CancellationException) {
                     throw e
