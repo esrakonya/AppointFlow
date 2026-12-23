@@ -3,7 +3,6 @@ package com.stellarforge.composebooking.domain.usecase
 import com.stellarforge.composebooking.data.model.BookedSlot
 import com.stellarforge.composebooking.domain.repository.SlotRepository
 import com.stellarforge.composebooking.utils.BusinessConstants
-import com.stellarforge.composebooking.utils.FirebaseConstants
 import com.stellarforge.composebooking.utils.Result
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +27,8 @@ import kotlin.coroutines.cancellation.CancellationException
  *    - **Time Rules:** Ensures bookings cannot be made in the past.
  *    - **Buffer Time:** Enforces [BusinessConstants.MIN_BOOKING_NOTICE_MINUTES].
  *
+ * The caller decides which business to query (see BookingViewModel).
+ *
  * @param slotRepository Repository to fetch existing bookings.
  */
 class GetAvailableSlotsUseCase @Inject constructor(
@@ -38,12 +39,9 @@ class GetAvailableSlotsUseCase @Inject constructor(
         Timber.d("GetAvailableSlotsUseCase: Invoked for date: $date, duration: $serviceDuration")
         emit(Result.Loading)
 
-        // Hardcoded ID for Single-Tenant Architecture (White Label)
-        val targetOwnerId = FirebaseConstants.TARGET_BUSINESS_OWNER_ID
-
         try {
             // 1. Fetch existing bookings from Firestore
-            when (val slotsResult = slotRepository.getSlotsForDate(targetOwnerId, date)) {
+            when (val slotsResult = slotRepository.getSlotsForDate(ownerId, date)) {
                 is Result.Success -> {
                     val bookedSlots = slotsResult.data
                     Timber.d("UseCase: Fetched ${bookedSlots.size} booked slots for date: $date")

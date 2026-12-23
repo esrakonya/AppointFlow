@@ -6,7 +6,6 @@ import com.google.firebase.Timestamp
 import com.stellarforge.composebooking.data.model.BookedSlot
 import com.stellarforge.composebooking.domain.repository.SlotRepository
 import com.stellarforge.composebooking.utils.BusinessConstants
-import com.stellarforge.composebooking.utils.FirebaseConstants
 import com.stellarforge.composebooking.utils.MainDispatcherRule
 import com.stellarforge.composebooking.utils.Result
 import io.mockk.coEvery
@@ -33,7 +32,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * 1. **Calculation:** Generates correct intervals (e.g., 09:00, 09:15...).
  * 2. **Overlap Logic:** Ensures new bookings do not clash with existing ones.
  * 3. **Closing Time:** Ensures bookings do not exceed business hours.
- * 4. **Target Security:** Verifies that the app always queries the specific Target Owner ID.
+ * 4. **Owner:** Queries the booked slots of the given business owner.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GetAvailableSlotsUseCaseTest {
@@ -49,11 +48,7 @@ class GetAvailableSlotsUseCaseTest {
 
     private lateinit var getAvailableSlotsUseCase: GetAvailableSlotsUseCase
 
-    // We expect the UseCase to IGNORE this input and use the Constant instead.
-    private val dummyInputOwnerId = "malicious-user-id"
-
-    // The correct ID that must be used
-    private val expectedTargetId = FirebaseConstants.TARGET_BUSINESS_OWNER_ID
+    private val ownerId = "owner-1"
 
     @Before
     fun setUp() {
@@ -66,7 +61,7 @@ class GetAvailableSlotsUseCaseTest {
         val endInstant = startInstant.plus(Duration.ofMinutes(durationMinutes.toLong()))
 
         return BookedSlot(
-            ownerId = expectedTargetId,
+            ownerId = ownerId,
             startTime = Timestamp(Date.from(startInstant)),
             endTime = Timestamp(Date.from(endInstant)),
             appointmentId = "test-appt"
@@ -86,10 +81,10 @@ class GetAvailableSlotsUseCaseTest {
             createBookedSlot(testDate, 10, 0, 45)
         )
 
-        coEvery { mockSlotRepository.getSlotsForDate(expectedTargetId, testDate) } returns Result.Success(existingSlots)
+        coEvery { mockSlotRepository.getSlotsForDate(ownerId, testDate) } returns Result.Success(existingSlots)
 
         // ACT & ASSERT
-        getAvailableSlotsUseCase(dummyInputOwnerId, testDate, serviceDuration).test {
+        getAvailableSlotsUseCase(ownerId, testDate, serviceDuration).test {
 
             // Skip Loading
             assertThat(awaitItem()).isInstanceOf(Result.Loading::class.java)
@@ -133,7 +128,7 @@ class GetAvailableSlotsUseCaseTest {
         coEvery { mockSlotRepository.getSlotsForDate(any(), any()) } returns Result.Success(emptyList())
 
         // ACT
-        getAvailableSlotsUseCase(dummyInputOwnerId, testDate, serviceDuration).test {
+        getAvailableSlotsUseCase(ownerId, testDate, serviceDuration).test {
             val slots = (awaitItem() as? Result.Success)?.data ?: (awaitItem() as Result.Success).data
 
             // 1. Last possible slot: 17:00 (Ends 18:00) -> OK
@@ -149,27 +144,20 @@ class GetAvailableSlotsUseCaseTest {
     }
 
     @Test
-    fun `invoke - forces usage of TARGET_BUSINESS_OWNER_ID regardless of input`() = runTest {
+    fun `invoke - queries slots of the given owner`() = runTest {
         // ARRANGE
         val testDate = LocalDate.now().plusDays(1)
         coEvery { mockSlotRepository.getSlotsForDate(any(), any()) } returns Result.Success(emptyList())
 
         // ACT
-        // We pass "dummyInputOwnerId", but the UseCase should ignore it.
-        getAvailableSlotsUseCase(dummyInputOwnerId, testDate, 30).test {
+        getAvailableSlotsUseCase(ownerId, testDate, 30).test {
             awaitItem() // Loading
             awaitItem() // Success
             cancelAndIgnoreRemainingEvents()
         }
 
         // ASSERT
-        // Verify repository was called with the CONSTANT ID, not the dummy input.
-        coVerify(exactly = 1) {
-            mockSlotRepository.getSlotsForDate(
-                ownerId = expectedTargetId, // Must match constant
-                date = testDate
-            )
-        }
+        coVerify(exactly = 1) { mockSlotRepository.getSlotsForDate(ownerId = ownerId, date = testDate) }
     }
 
     @Test
@@ -182,7 +170,7 @@ class GetAvailableSlotsUseCaseTest {
 
         // ACT
         val thrown = runCatching {
-            getAvailableSlotsUseCase(dummyInputOwnerId, LocalDate.now().plusDays(1), 30).toList(emitted)
+            getAvailableSlotsUseCase(ownerId, LocalDate.now().plusDays(1), 30).toList(emitted)
         }.exceptionOrNull()
 
         // ASSERT
