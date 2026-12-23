@@ -86,11 +86,13 @@ fun MyBookingsScreen(
         }
     ) { paddingValues ->
         Column(modifier = Modifier.padding(paddingValues)) {
+            val bookings = uiState.bookings
+            val errorResId = uiState.errorResId
             when {
                 uiState.isLoading -> {
                     LoadingIndicator(modifier = Modifier.fillMaxSize())
                 }
-                uiState.bookings != null -> {
+                bookings != null -> {
                     TabRow(selectedTabIndex = selectedTabIndex) {
                         tabs.forEachIndexed { index, title ->
                             Tab(
@@ -103,21 +105,21 @@ fun MyBookingsScreen(
 
                     when (selectedTabIndex) {
                         0 -> BookingList(
-                            bookings = uiState.bookings!!.upcomingBookings,
+                            bookings = bookings.upcomingBookings,
                             isUpcoming = true,
                             onCancelBooking = { viewModel.cancelBooking(it) },
                             cancellingBookingId = uiState.isCancellingBookingId
                         )
                         1 -> BookingList(
-                            bookings = uiState.bookings!!.pastBookings,
+                            bookings = bookings.pastBookings,
                             isUpcoming = false,
                             onCancelBooking = {}
                         )
                     }
                 }
-                uiState.errorResId != null -> {
+                errorResId != null -> {
                     ErrorState(
-                        message = stringResource(id = uiState.errorResId!!),
+                        message = stringResource(id = errorResId),
                         onRetry = { viewModel.loadMyBookings() }
                     )
                 }

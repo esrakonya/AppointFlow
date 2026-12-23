@@ -60,10 +60,11 @@ fun ManageServicesScreen(
     // If there is data on the screen, show errors via Snackbar (e.g., delete failed).
     // If there is NO data, the 'when' block below handles the full-screen ErrorState.
     LaunchedEffect(uiState.errorResId) {
-        if (uiState.errorResId != null && uiState.services.isNotEmpty()) {
+        val errorResId = uiState.errorResId
+        if (errorResId != null && uiState.services.isNotEmpty()) {
             scope.launch {
                 snackbarHostState.showSnackbar(
-                    message = context.getString(uiState.errorResId!!),
+                    message = context.getString(errorResId),
                     actionLabel = "error",
                     duration = SnackbarDuration.Short
                 )
@@ -102,6 +103,7 @@ fun ManageServicesScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            val errorResId = uiState.errorResId
             when {
                 // 1. Initial Load Loading
                 uiState.isLoading && uiState.services.isEmpty() -> {
@@ -109,9 +111,9 @@ fun ManageServicesScreen(
                 }
 
                 // 2. Full Screen Error (Only if list is empty, e.g., initial load failed)
-                uiState.errorResId != null && uiState.services.isEmpty() -> {
+                errorResId != null && uiState.services.isEmpty() -> {
                     ErrorState(
-                        messageResId = uiState.errorResId!!,
+                        messageResId = errorResId,
                         onRetry = { viewModel.loadServicesForOwner() },
                         modifier = Modifier.align(Alignment.Center)
                     )
@@ -149,9 +151,7 @@ fun ManageServicesScreen(
                 }
             }
 
-            if (serviceToDelete != null) {
-                val service = serviceToDelete!!
-
+            serviceToDelete?.let { service ->
                 AppAlertDialog(
                     onDismissRequest = { serviceToDelete = null },
                     onConfirm = {

@@ -76,13 +76,14 @@ fun ScheduleScreen(
 
             // Content Area
             Box(modifier = Modifier.fillMaxSize()) {
+                val errorResId = uiState.errorResId
                 when {
                     uiState.isLoading -> {
                         LoadingIndicator(modifier = Modifier.align(Alignment.Center))
                     }
-                    uiState.errorResId != null -> {
+                    errorResId != null -> {
                         ErrorState(
-                            message = stringResource(uiState.errorResId!!),
+                            message = stringResource(errorResId),
                             onRetry = viewModel::onRetry
                         )
                     }
