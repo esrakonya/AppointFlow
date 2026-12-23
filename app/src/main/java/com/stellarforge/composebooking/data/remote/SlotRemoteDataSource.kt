@@ -15,12 +15,6 @@ import java.time.LocalDate
 interface SlotRemoteDataSource {
 
     /**
-     * Persists a new occupied time slot to the remote database.
-     * Usually called within a transaction alongside appointment creation.
-     */
-    suspend fun addSlot(slot: BookedSlot): Result<Unit>
-
-    /**
      * Fetches all occupied slots for a specific business owner on a specific date.
      * Used to filter out unavailable times in the booking calendar.
      *

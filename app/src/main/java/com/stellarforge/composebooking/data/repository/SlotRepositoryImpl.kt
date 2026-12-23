@@ -27,16 +27,6 @@ class SlotRepositoryImpl @Inject constructor(
 ) : SlotRepository {
 
     /**
-     * Persists a new occupied slot.
-     * Typically called when a booking is confirmed.
-     */
-    override suspend fun addSlot(slot: BookedSlot): Result<Unit> {
-        return withContext(ioDispatcher) {
-            slotRemoteDataSource.addSlot(slot)
-        }
-    }
-
-    /**
      * Fetches all booked slots for a specific date.
      * Used by the [GetAvailableSlotsUseCase] to calculate free time intervals.
      */

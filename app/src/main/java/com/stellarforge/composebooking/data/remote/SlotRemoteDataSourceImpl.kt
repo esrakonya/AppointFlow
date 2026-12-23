@@ -28,18 +28,6 @@ class SlotRemoteDataSourceImpl @Inject constructor(
 
     private val slotsCollection: CollectionReference = firestore.collection(FirebaseConstants.BOOKED_SLOTS_COLLECTION)
 
-    override suspend fun addSlot(slot: BookedSlot): Result<Unit> {
-        return try {
-            val docRef = slotsCollection.document()
-            docRef.set(slot.copy(id = docRef.id)).await()
-            Result.Success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.Error(e, "Failed to reserve time slot.")
-        }
-    }
-
     override suspend fun getSlotsForDate(
         ownerId: String,
         date: LocalDate
