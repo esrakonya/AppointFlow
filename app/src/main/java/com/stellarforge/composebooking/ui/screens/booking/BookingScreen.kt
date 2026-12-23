@@ -274,11 +274,12 @@ private fun DateTimeSelectionSection(
         HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
         // Time Slot Selection Grid
+        val slotError = uiState.error
         if (uiState.isLoadingSlots) {
             LoadingSection(text = stringResource(R.string.loading))
-        } else if (uiState.error != null && uiState.availableSlots.isEmpty()) {
+        } else if (slotError != null && uiState.availableSlots.isEmpty()) {
             Text(
-                stringResource(id = uiState.error!!),
+                stringResource(id = slotError),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

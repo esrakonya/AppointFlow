@@ -113,9 +113,9 @@ fun ServiceListScreen(
                     ) {
 
                         // --- 1. HEADER ---
-                        if (businessProfile != null) {
+                        businessProfile?.let { profile ->
                             item {
-                                StorefrontHeader(profile = businessProfile!!)
+                                StorefrontHeader(profile = profile)
                                 Spacer(modifier = Modifier.height(16.dp))
                             }
                         }
@@ -214,7 +214,7 @@ fun StorefrontHeader(profile: BusinessProfile) {
                 )
 
                 // Address
-                if (!profile.address.isNullOrBlank()) {
+                profile.address?.takeIf { it.isNotBlank() }?.let { address ->
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.Top) {
                         Icon(
@@ -225,7 +225,7 @@ fun StorefrontHeader(profile: BusinessProfile) {
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = profile.address!!,
+                            text = address,
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.White.copy(alpha = 0.8f),
                             maxLines = 2,

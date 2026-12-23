@@ -41,9 +41,9 @@ fun EditCustomerProfileScreen(
         }
     }
 
-    if (uiState.errorResId != null) {
-        val message = stringResource(id = uiState.errorResId!!)
-        LaunchedEffect(uiState.errorResId) {
+    uiState.errorResId?.let { errorResId ->
+        val message = stringResource(id = errorResId)
+        LaunchedEffect(errorResId) {
             snackbarHostState.showSnackbar(message, withDismissAction = true)
         }
     }

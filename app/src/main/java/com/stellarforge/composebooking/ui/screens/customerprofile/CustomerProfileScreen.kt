@@ -224,18 +224,18 @@ fun CustomerProfileScreen(
                         )
 
                         // Email
-                        if (!profile?.contactEmail.isNullOrBlank()) {
+                        profile?.contactEmail?.takeIf { it.isNotBlank() }?.let { email ->
                             ContactRow(
                                 icon = Icons.Default.Email,
-                                text = profile?.contactEmail!!
+                                text = email
                             )
                         }
 
                         // Address
-                        if (!profile?.address.isNullOrBlank()) {
+                        profile?.address?.takeIf { it.isNotBlank() }?.let { address ->
                             ContactRow(
                                 icon = Icons.Default.LocationOn,
-                                text = profile?.address!!
+                                text = address
                             )
                         }
                     }
