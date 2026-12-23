@@ -4,6 +4,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import com.stellarforge.composebooking.data.model.BookedSlot
 import com.stellarforge.composebooking.utils.FirebaseConstants
 import com.stellarforge.composebooking.utils.Result
@@ -48,7 +49,9 @@ class SlotRemoteDataSourceImpl @Inject constructor(
                 .whereGreaterThanOrEqualTo("startTime", startTimestamp)
                 .whereLessThan("startTime", endTimestamp)
                 .orderBy("startTime", Query.Direction.ASCENDING)
-                .get()
+                // Availability must come from the server: offline, a cached (possibly
+                // empty) result would show booked times as free.
+                .get(Source.SERVER)
                 .await()
 
             val slots = snapshot.documents.mapNotNull { doc ->
@@ -58,7 +61,7 @@ class SlotRemoteDataSourceImpl @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Result.Error(e, "Failed to fetch booked slots.")
+            Result.Error(e.mapNetworkError(), "Failed to fetch booked slots.")
         }
     }
 }

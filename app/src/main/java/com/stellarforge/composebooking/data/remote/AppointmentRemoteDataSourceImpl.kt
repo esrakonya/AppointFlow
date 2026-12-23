@@ -175,7 +175,7 @@ class AppointmentRemoteDataSourceImpl @Inject constructor(
                 Result.Error(slotTaken as SlotAlreadyBookedException, "Selected time slot is no longer available.")
             } else {
                 Timber.e(e, "Failed to create appointment and slot in a transaction.")
-                Result.Error(e, "Error creating appointment.")
+                Result.Error(e.mapNetworkError(), "Error creating appointment.")
             }
         }
     }
