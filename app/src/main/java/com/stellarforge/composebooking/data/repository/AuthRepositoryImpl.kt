@@ -37,10 +37,11 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun signInWithEmailPassword(
         email: String,
-        password: String
+        password: String,
+        roleIfMissing: String
     ): Result<AuthUser> {
         return withContext(ioDispatcher) {
-            val result = authRemoteDataSource.signInWithEmailPassword(email, password)
+            val result = authRemoteDataSource.signInWithEmailPassword(email, password, roleIfMissing)
             if (result is Result.Success) {
                 userPrefs.saveUserRole(result.data.role)
             }

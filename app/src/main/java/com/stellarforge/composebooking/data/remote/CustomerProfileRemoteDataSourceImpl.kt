@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 class CustomerProfileRemoteDataSourceImpl @Inject constructor(
     private val firestore: FirebaseFirestore
@@ -31,6 +32,8 @@ class CustomerProfileRemoteDataSourceImpl @Inject constructor(
                 .await()
 
             Result.Success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to update user profile: $userId")
             Result.Error(e)

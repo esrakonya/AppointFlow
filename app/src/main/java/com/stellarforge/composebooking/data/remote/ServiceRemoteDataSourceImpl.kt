@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Concrete implementation of [ServiceRemoteDataSource] utilizing Cloud Firestore.
@@ -87,6 +88,8 @@ class ServiceRemoteDataSourceImpl @Inject constructor(
             val docRef = serviceCollection.document()
             docRef.set(service.copy(id = docRef.id)).await()
             Result.Success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { Result.Error(e, "Failed to add service.") }
     }
 
@@ -94,6 +97,8 @@ class ServiceRemoteDataSourceImpl @Inject constructor(
         return try {
             serviceCollection.document(service.id).set(service).await()
             Result.Success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { Result.Error(e, "Failed to update service.") }
     }
 
@@ -101,6 +106,8 @@ class ServiceRemoteDataSourceImpl @Inject constructor(
         return try {
             serviceCollection.document(serviceId).delete().await()
             Result.Success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { Result.Error(e, "Failed to delete service.") }
     }
 
@@ -113,6 +120,8 @@ class ServiceRemoteDataSourceImpl @Inject constructor(
             } else {
                 Result.Error(DocumentNotFoundException("Service with ID $serviceId not found."))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { Result.Error(e) }
     }
 

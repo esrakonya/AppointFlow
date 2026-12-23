@@ -22,7 +22,7 @@ class SignInUseCase @Inject constructor(
      * @param password The user's password.
      * @return [Result.Success] with [AuthUser] if credentials are valid, or [Result.Error] otherwise.
      */
-    suspend operator fun invoke(email: String, password: String): Result<AuthUser> {
+    suspend operator fun invoke(email: String, password: String, roleIfMissing: String): Result<AuthUser> {
         // Domain-Level Validation:
         // Even though the UI (ViewModel) performs input validation, the Domain layer
         // should never blindly trust external input. This "Defense in Depth" approach ensures
@@ -31,6 +31,10 @@ class SignInUseCase @Inject constructor(
             return Result.Error(IllegalArgumentException("Email and password cannot be blank."))
         }
 
-        return authRepository.signInWithEmailPassword(email, password)
+        if (roleIfMissing != "customer" && roleIfMissing != "owner") {
+            return Result.Error(IllegalArgumentException("Invalid user role specified: $roleIfMissing"))
+        }
+
+        return authRepository.signInWithEmailPassword(email, password, roleIfMissing)
     }
 }

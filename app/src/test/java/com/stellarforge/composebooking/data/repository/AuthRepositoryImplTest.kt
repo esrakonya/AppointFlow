@@ -28,10 +28,10 @@ class AuthRepositoryImplTest {
     fun `signIn - saves user role to prefs on success`() = runBlocking {
         // ARRANGE
         val user = AuthUser("123", "test@test.com", role = "owner")
-        coEvery { remoteDataSource.signInWithEmailPassword(any(), any()) } returns Result.Success(user)
+        coEvery { remoteDataSource.signInWithEmailPassword(any(), any(), any()) } returns Result.Success(user)
 
         // ACT
-        val result = repository.signInWithEmailPassword("email", "pass")
+        val result = repository.signInWithEmailPassword("email", "pass", "owner")
 
         // ASSERT
         assertThat(result).isInstanceOf(Result.Success::class.java)

@@ -2,7 +2,6 @@ package com.stellarforge.composebooking.domain.usecase
 
 import com.google.common.truth.Truth.assertThat
 import com.stellarforge.composebooking.domain.repository.AppointmentRepository
-import com.stellarforge.composebooking.domain.repository.SlotRepository
 import com.stellarforge.composebooking.utils.Result
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -13,48 +12,42 @@ import org.junit.Test
 /**
  * Unit tests for [CancelBookingUseCase].
  *
- * CRITICAL BUSINESS LOGIC:
- * This use case handles the transactional consistency of cancelling an appointment.
- * It must ensure that BOTH the Appointment document and the Time Slot document are deleted
- * to free up the schedule for other customers.
+ * The use case must cancel through the single atomic repository call, so the appointment
+ * and its slot blocks are always deleted together.
  */
 class CancelBookingUseCaseTest {
 
     private val mockApptRepo = mockk<AppointmentRepository>()
-    private val mockSlotRepo = mockk<SlotRepository>()
-    private val useCase = CancelBookingUseCase(mockApptRepo, mockSlotRepo)
+    private val useCase = CancelBookingUseCase(mockApptRepo)
 
     @Test
-    fun `invoke - when slot deletion succeeds - deletes appointment too (Happy Path)`() = runTest {
-        // ARRANGE
-        coEvery { mockSlotRepo.deleteSlotByAppointmentId("appt1") } returns Result.Success(Unit)
-        coEvery { mockApptRepo.deleteAppointment("appt1") } returns Result.Success(Unit)
+    fun `invoke - success - cancels through the single atomic call`() = runTest {
+        coEvery { mockApptRepo.cancelAppointmentAndSlots("appt1") } returns Result.Success(Unit)
 
-        // ACT
         val result = useCase("appt1")
 
-        // ASSERT
         assertThat(result).isInstanceOf(Result.Success::class.java)
-
-        // Verification: Both operations must be called to ensure data consistency.
-        coVerify(exactly = 1) { mockSlotRepo.deleteSlotByAppointmentId("appt1") }
-        coVerify(exactly = 1) { mockApptRepo.deleteAppointment("appt1") }
+        coVerify(exactly = 1) { mockApptRepo.cancelAppointmentAndSlots("appt1") }
     }
 
     @Test
-    fun `invoke - when slot deletion fails - returns Error and DOES NOT delete appointment`() = runTest {
-        // ARRANGE
-        // Simulate a failure in the first step (Slot Deletion)
-        coEvery { mockSlotRepo.deleteSlotByAppointmentId("appt1") } returns Result.Error(Exception("Slot fail"))
+    fun `invoke - repository fails - returns Error with a user-facing message`() = runTest {
+        val failure = Exception("batch rejected")
+        coEvery { mockApptRepo.cancelAppointmentAndSlots("appt1") } returns Result.Error(failure)
 
-        // ACT
         val result = useCase("appt1")
 
-        // ASSERT
         assertThat(result).isInstanceOf(Result.Error::class.java)
+        val error = result as Result.Error
+        assertThat(error.exception).isSameInstanceAs(failure)
+        assertThat(error.message).isEqualTo("Could not cancel booking. Please try again.")
+    }
 
-        // SAFETY CHECK:
-        // If the slot cannot be deleted, we should not delete the appointment to prevent data corruption ("Ghost Appointments").
-        coVerify(exactly = 0) { mockApptRepo.deleteAppointment(any()) }
+    @Test
+    fun `invoke - blank id - returns Error without calling the repository`() = runTest {
+        val result = useCase("  ")
+
+        assertThat(result).isInstanceOf(Result.Error::class.java)
+        coVerify(exactly = 0) { mockApptRepo.cancelAppointmentAndSlots(any()) }
     }
 }

@@ -76,9 +76,9 @@ The Firestore rules are versioned in [`firestore.rules`](firestore.rules).
 
 | Layer | What it covers | Count | Runs in CI |
 |---|---|---|---|
-| Unit tests (JUnit, MockK, Turbine, Truth, coroutines-test) | Use cases, ViewModels, slot block logic | 143 | Yes |
+| Unit tests (JUnit, MockK, Turbine, Truth, coroutines-test) | Use cases, ViewModels, slot block logic | 146 | Yes |
 | Security rules tests (`@firebase/rules-unit-testing`) | Who can read and write each collection | 8 | Yes |
-| Integration tests (instrumented, Firebase emulators) | Concurrent bookings, overlaps, back-to-back bookings, cancel | 4 | No, run locally |
+| Integration tests (instrumented, Firebase emulators) | Concurrent bookings, overlaps, back-to-back bookings, cancel, sign-up rollback, missing profile repair | 8 | No, run locally |
 
 ```bash
 # Unit tests
@@ -156,9 +156,6 @@ The app and theme are the same; only the business profile and services differ.
   role is written by the client at sign up and decides which screens are shown.
   Access is enforced by the security rules through `ownerId` and `userId`, not by
   the role field.
-- **Cancelling is two steps, not one transaction.** The slot blocks are deleted
-  first, then the appointment. If the second step fails, the appointment can
-  remain without its blocks.
 - **Old booking data.** Bookings created before the slot block change use the old
   format and are not protected against overlaps.
 - **Storage security rules are not versioned** in this repo; only the Firestore

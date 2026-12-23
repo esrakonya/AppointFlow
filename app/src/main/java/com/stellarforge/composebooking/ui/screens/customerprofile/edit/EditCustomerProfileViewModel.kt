@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 data class EditProfileUiState(
     val isLoading: Boolean = false,
@@ -79,6 +80,8 @@ class EditCustomerProfileViewModel @Inject constructor(
                             _uiState.update { it.copy(isLoading = false) }
                         }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Error pre-filling form")
                     _uiState.update { it.copy(isLoading = false) }

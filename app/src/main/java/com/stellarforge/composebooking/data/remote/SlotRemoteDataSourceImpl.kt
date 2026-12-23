@@ -12,6 +12,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Concrete implementation of [SlotRemoteDataSource].
@@ -26,16 +27,6 @@ class SlotRemoteDataSourceImpl @Inject constructor(
 ) : SlotRemoteDataSource {
 
     private val slotsCollection: CollectionReference = firestore.collection(FirebaseConstants.BOOKED_SLOTS_COLLECTION)
-
-    override suspend fun addSlot(slot: BookedSlot): Result<Unit> {
-        return try {
-            val docRef = slotsCollection.document()
-            docRef.set(slot.copy(id = docRef.id)).await()
-            Result.Success(Unit)
-        } catch (e: Exception) {
-            Result.Error(e, "Failed to reserve time slot.")
-        }
-    }
 
     override suspend fun getSlotsForDate(
         ownerId: String,
@@ -64,29 +55,10 @@ class SlotRemoteDataSourceImpl @Inject constructor(
                 doc.toObject(BookedSlot::class.java)?.copy(id = doc.id)
             }
             Result.Success(slots)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.Error(e, "Failed to fetch booked slots.")
-        }
-    }
-
-    override suspend fun deleteSlotByAppointmentId(appointmentId: String): Result<Unit> {
-        return try {
-            val querySnapshot = slotsCollection
-                .whereEqualTo("appointmentId", appointmentId)
-                .get()
-                .await()
-
-            // Optimization: Use Batch Write for atomic deletion
-            // Instead of deleting documents one by one in a loop, we batch them.
-            val batch = firestore.batch()
-            querySnapshot.documents.forEach { doc ->
-                batch.delete(doc.reference)
-            }
-            batch.commit().await()
-
-            Result.Success(Unit)
-        } catch (e: Exception) {
-            Result.Error(e, "Failed to delete time slot.")
         }
     }
 }

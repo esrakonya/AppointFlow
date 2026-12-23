@@ -7,6 +7,7 @@ import com.stellarforge.composebooking.data.model.AuthUser
 import com.stellarforge.composebooking.utils.FirebaseConstants
 import com.stellarforge.composebooking.utils.Result
 import kotlinx.coroutines.tasks.await
+import timber.log.Timber
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -43,14 +44,15 @@ class AuthRemoteDataSourceImpl @Inject constructor(
 
     override suspend fun signInWithEmailPassword(
         email: String,
-        password: String
+        password: String,
+        roleIfMissing: String
     ): Result<AuthUser> {
         return try {
             val authResult = firebaseAuth.signInWithEmailAndPassword(email, password).await()
             val firebaseUser = authResult.user
             if (firebaseUser != null) {
                 // Fetch the role immediately after sign in
-                Result.Success(convertFirebaseUserToAuthUser(firebaseUser))
+                Result.Success(convertFirebaseUserToAuthUser(firebaseUser, roleIfMissing))
             } else {
                 Result.Error(Exception("Firebase Authentication returned null user after successful sign in."))
             }
@@ -77,10 +79,19 @@ class AuthRemoteDataSourceImpl @Inject constructor(
                     "email" to firebaseUser.email,
                     "role" to role
                 )
-                firestore.collection(FirebaseConstants.USERS_COLLECTION)
-                    .document(firebaseUser.uid)
-                    .set(newUserForFirestore)
-                    .await()
+                try {
+                    firestore.collection(FirebaseConstants.USERS_COLLECTION)
+                        .document(firebaseUser.uid)
+                        .set(newUserForFirestore)
+                        .await()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Without its profile the account has no role. Remove it so the
+                    // user can sign up again with the same email.
+                    deleteOrphanedAuthUser(firebaseUser)
+                    throw e
+                }
 
                 // 3. Return Combined Result
                 val authUser = AuthUser(
@@ -115,14 +126,45 @@ class AuthRemoteDataSourceImpl @Inject constructor(
      * Bridges the gap between [FirebaseUser] and our domain [AuthUser].
      * Performs a network call to Firestore to fetch the user's role.
      */
-    private suspend fun convertFirebaseUserToAuthUser(firebaseUser: FirebaseUser): AuthUser {
-        val userDocument = firestore.collection(FirebaseConstants.USERS_COLLECTION)
-            .document(firebaseUser.uid)
-            .get()
-            .await()
+    /**
+     * Compensating action for a sign up that created the Auth account but not its profile.
+     * If this also fails, the next sign in repairs the profile (see [convertFirebaseUserToAuthUser]).
+     */
+    private suspend fun deleteOrphanedAuthUser(firebaseUser: FirebaseUser) {
+        try {
+            firebaseUser.delete().await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Could not roll back the Auth account after a failed sign up.")
+        }
+    }
 
-        // Default to "customer" if role is missing (Safety fallback)
-        val role = userDocument.getString("role") ?: "customer"
+    /**
+     * Reads the user's role from Firestore.
+     *
+     * If the profile document is missing (a sign up that was interrupted after the Auth account
+     * was created) and [roleIfMissing] is given, the profile is created with that role. The role
+     * comes from the login screen the user chose, so an owner is not silently turned into a customer.
+     */
+    private suspend fun convertFirebaseUserToAuthUser(
+        firebaseUser: FirebaseUser,
+        roleIfMissing: String? = null
+    ): AuthUser {
+        val userRef = firestore.collection(FirebaseConstants.USERS_COLLECTION)
+            .document(firebaseUser.uid)
+        val userDocument = userRef.get().await()
+
+        val role = when {
+            userDocument.exists() -> userDocument.getString("role") ?: "customer"
+            roleIfMissing != null -> {
+                Timber.w("Profile missing for ${firebaseUser.uid}; repairing it with role '$roleIfMissing'.")
+                userRef.set(hashMapOf("email" to firebaseUser.email, "role" to roleIfMissing)).await()
+                roleIfMissing
+            }
+            // Session check without a login screen: keep the previous fallback
+            else -> "customer"
+        }
 
         return AuthUser(
             uid = firebaseUser.uid,

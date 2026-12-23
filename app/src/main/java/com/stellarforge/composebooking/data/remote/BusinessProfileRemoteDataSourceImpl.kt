@@ -9,6 +9,7 @@ import com.stellarforge.composebooking.utils.Result
 import kotlinx.coroutines.tasks.await
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Concrete implementation of [BusinessProfileRemoteDataSource] utilizing Cloud Firestore.
@@ -39,6 +40,8 @@ class BusinessProfileRemoteDataSourceImpl @Inject constructor(
                 .await()
             Timber.i("DataSource: Business profile successfully updated for ownerId: $ownerUserId")
             Result.Success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "DataSource: Error updating business profile for ownerId: $ownerUserId")
             Result.Error(e, "Failed to update business profile: ${e.localizedMessage}")
@@ -54,6 +57,8 @@ class BusinessProfileRemoteDataSourceImpl @Inject constructor(
             val downloadUrl = storageRef.downloadUrl.await().toString()
 
             Result.Success(downloadUrl)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.Error(e, "Image upload failed.")
         }

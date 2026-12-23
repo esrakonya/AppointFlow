@@ -14,6 +14,7 @@ import io.mockk.coVerify
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.junit4.MockKRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -23,6 +24,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Date
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Unit tests for [GetAvailableSlotsUseCase].
@@ -168,5 +170,23 @@ class GetAvailableSlotsUseCaseTest {
                 date = testDate
             )
         }
+    }
+
+    @Test
+    fun `invoke - rethrows CancellationException instead of emitting an error`() = runTest {
+        // ARRANGE
+        // Cancellation must propagate so structured concurrency keeps working;
+        // it is not a failure to show to the user.
+        coEvery { mockSlotRepository.getSlotsForDate(any(), any()) } throws CancellationException("cancelled")
+        val emitted = mutableListOf<Result<List<LocalTime>>>()
+
+        // ACT
+        val thrown = runCatching {
+            getAvailableSlotsUseCase(dummyInputOwnerId, LocalDate.now().plusDays(1), 30).toList(emitted)
+        }.exceptionOrNull()
+
+        // ASSERT
+        assertThat(thrown).isInstanceOf(CancellationException::class.java)
+        assertThat(emitted.filterIsInstance<Result.Error>()).isEmpty()
     }
 }

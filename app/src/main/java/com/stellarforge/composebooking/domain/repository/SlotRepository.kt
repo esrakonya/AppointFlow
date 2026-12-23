@@ -18,15 +18,6 @@ import java.time.LocalDate
 interface SlotRepository {
 
     /**
-     * Persists a new occupied time slot.
-     *
-     * This is typically called within an atomic transaction alongside creating an Appointment.
-     *
-     * @param slot The time slot details to save.
-     */
-    suspend fun addSlot(slot: BookedSlot): Result<Unit>
-
-    /**
      * Retrieves all occupied time slots for a specific business on a specific date.
      *
      * This data is consumed by the Availability Logic (UseCase) to calculate free time gaps.
@@ -36,13 +27,4 @@ interface SlotRepository {
      * @return A list of [BookedSlot] objects representing busy times.
      */
     suspend fun getSlotsForDate(ownerId: String, date: LocalDate): Result<List<BookedSlot>>
-
-    /**
-     * Removes the occupied time slot associated with a specific appointment.
-     *
-     * This effectively "frees up" the time in the calendar when a booking is cancelled.
-     *
-     * @param appointmentId The unique ID of the appointment that is being cancelled.
-     */
-    suspend fun deleteSlotByAppointmentId(appointmentId: String): Result<Unit>
 }
