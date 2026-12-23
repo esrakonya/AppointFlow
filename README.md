@@ -23,7 +23,8 @@ with each business configuring its own profile and services.
 **Customer**
 - Sign up / sign in with email and password
 - Browse the business's services
-- Pick a date and a free time slot (working hours 09:00–18:00, 15-minute grid)
+- Pick a date and a free time slot (working hours 09:00–18:00, 15-minute grid,
+  at least 30 minutes ahead)
 - See and cancel upcoming bookings
 - Edit their own profile
 
@@ -60,6 +61,11 @@ closes this gap in three layers:
 If a slot is taken between selecting it and confirming, the customer sees
 "This time was just booked by someone else" and the slot list reloads.
 
+**Offline.** Booked slots are always read from the server (`Source.SERVER`):
+a cached result can be old or empty and would show booked times as free.
+Without a connection the customer sees a connection message instead. If a
+booking is confirmed offline, the selected slot is kept so it can be retried.
+
 ## Security rules
 
 The Firestore rules are versioned in [`firestore.rules`](firestore.rules).
@@ -76,7 +82,7 @@ The Firestore rules are versioned in [`firestore.rules`](firestore.rules).
 
 | Layer | What it covers | Count | Runs in CI |
 |---|---|---|---|
-| Unit tests (JUnit, MockK, Turbine, Truth, coroutines-test) | Use cases, ViewModels, slot block logic | 151 | Yes |
+| Unit tests (JUnit, MockK, Turbine, Truth, coroutines-test) | Use cases, ViewModels, slot block logic | 150 | Yes |
 | Security rules tests (`@firebase/rules-unit-testing`) | Who can read and write each collection | 8 | Yes |
 | Integration tests (instrumented, Firebase emulators) | Concurrent bookings, overlaps, back-to-back bookings, cancel, sign-up rollback, missing profile repair | 8 | No, run locally |
 
