@@ -125,6 +125,17 @@ class BookingViewModelTest {
     }
 
     @Test
+    fun `init - with missing serviceId - sets error state instead of crashing`() = runTest {
+        // ARRANGE
+        createViewModel(serviceId = null)
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        // ASSERT
+        assertThat(viewModel.uiState.value.error).isEqualTo(R.string.error_service_id_missing)
+        verify(exactly = 0) { mockGetAvailableSlotsUseCase(any(), any(), any()) }
+    }
+
+    @Test
     fun `init - with blank serviceId - sets error state`() = runTest {
         // ARRANGE
         createViewModel(serviceId = " ")

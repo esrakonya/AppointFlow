@@ -68,8 +68,9 @@ class BookingViewModel @Inject constructor(
     private val getCustomerProfileUseCase: GetCustomerProfileUseCase
 ) : ViewModel() {
 
-    // Retrieve the service ID from navigation arguments (Mandatory)
-    private val serviceId: String = savedStateHandle.get<String>("serviceId")!!
+    // Service ID from the navigation arguments. A missing ID is handled as blank
+    // in loadServiceDetails() and shows an error instead of crashing.
+    private val serviceId: String = savedStateHandle.get<String>("serviceId").orEmpty()
 
     private val _uiState = MutableStateFlow(BookingUiState())
     val uiState: StateFlow<BookingUiState> = _uiState.asStateFlow()
